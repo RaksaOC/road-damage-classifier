@@ -15,7 +15,23 @@ import sklearn
 from PIL import Image
 from sklearn.svm import SVC
 
-from ml import config, features, photo
+from ml import config, features, features_v2, photo
+
+N_FEATURES = {1: features.N_FEATURES, 2: features_v2.N_FEATURES}
+
+
+def frame_features(frame: Image.Image, version: int) -> np.ndarray:
+    """640 x 400 frame -> (40, n) features, row by row, with the feature code of the given version.
+
+    v1 (ml/features.py): each square on its own, with the photo's average brightness.
+    v2 (ml/features_v2.py): extract_photo(), which also uses the photo's average colour and each square's position.
+    """
+    if version == 2:
+        return features_v2.extract_photo(frame)
+    if not isinstance(frame, Image.Image):
+        frame = Image.fromarray(np.asarray(frame, dtype=np.uint8))
+    mean = features.photo_brightness(frame)
+    return np.stack([features.extract(sq, mean) for sq in photo.squares(frame)])
 
 
 @dataclass(frozen=True)
@@ -56,15 +72,23 @@ class ModelStore:
             self.pipes[name] = joblib.load(path)
         self.classes = self.metrics["classes"]
         assert self.classes == config.CLASSES
+        n = N_FEATURES[self.features_version]
+        if self.metrics["input"]["features"] != n:
+            raise RuntimeError(f"metrics.json says {self.metrics['input']['features']} features, "
+                               f"features v{self.features_version} makes {n}")
 
     @property
     def names(self) -> list[str]:
         return list(self.pipes)
 
+    @property
+    def features_version(self) -> int:
+        """Which feature code the frozen models were trained on (metrics.json; v1 files have no field)."""
+        return self.metrics.get("features_version", 1)
+
     def features(self, frame: Image.Image) -> np.ndarray:
-        """(40, 1769): the same extract() as training, with the photo's own average brightness."""
-        mean = features.photo_brightness(frame)
-        return np.stack([features.extract(sq, mean) for sq in photo.squares(frame)])
+        """(40, n): the same feature code as training, picked by metrics.json's features_version."""
+        return frame_features(frame, self.features_version)
 
     def predict(self, img: Image.Image) -> PhotoPrediction:
         t, timings = time.perf_counter(), {}
@@ -78,7 +102,7 @@ class ModelStore:
         cropped = photo.crop(img); lap("crop")
         frame = photo.resize(cropped); lap("resize")
         photo.squares(frame); lap("squares")  # timed on its own for the progress view; features() cuts again
-        X = self.features(frame); lap("features")
+        X = self.features(frame); lap("features")  # v1 or v2, from metrics.json
 
         out = {}
         for name, pipe in self.pipes.items():
