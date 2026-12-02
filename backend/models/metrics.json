@@ -201,7 +201,7 @@
       "trained_in": "ml/notebooks/14b_v2_release.ipynb",
       "settings_from": "ml/notebooks/11_2_svm.ipynb",
       "owner": "Rotana",
-      "status": "v2 features, no PCA",
+      "status": "v2 features, no PCA, confidence cut-off 0.2",
       "pipeline": [
         "scale: StandardScaler",
         "clf: SVC"
@@ -339,6 +339,30 @@
         "features_version": 1,
         "validation_macro_f1": 0.2571,
         "test_macro_f1": 0.2528
+      },
+      "cutoff": {
+        "t": 0.2,
+        "rule": "a damage label whose probability is below t becomes 'none'",
+        "picked_in": "ml/notebooks/15_confidence_cutoff.ipynb (on validation, best macro F1)",
+        "validation": {
+          "macro_f1": 0.3591,
+          "pothole_recall": 0.3971,
+          "damage_found": 0.6675,
+          "clean_road_flagged": 0.1726
+        },
+        "test": {
+          "macro_f1": 0.3508,
+          "pothole_recall": 0.3278,
+          "damage_found": 0.6679,
+          "clean_road_flagged": 0.1774,
+          "per_class_f1": {
+            "D00": 0.1405,
+            "D10": 0.131,
+            "D20": 0.3819,
+            "D40": 0.2181,
+            "none": 0.8827
+          }
+        }
       }
     },
     "mlp": {

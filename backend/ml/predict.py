@@ -34,6 +34,12 @@ def frame_features(frame: Image.Image, version: int) -> np.ndarray:
     return np.stack([features.extract(sq, mean) for sq in photo.squares(frame)])
 
 
+def apply_cutoff(idx: np.ndarray, probs: np.ndarray, t: float, none: int) -> np.ndarray:
+    """Notebook 15's rule: a damage label whose probability is below t becomes 'none' (t = 0 changes nothing)."""
+    conf = probs[np.arange(len(idx)), idx]
+    return np.where((idx != none) & (conf < t), none, idx)
+
+
 @dataclass(frozen=True)
 class ModelPrediction:
     """One model's answer for the 40 squares, in square order (row by row)."""
@@ -72,6 +78,9 @@ class ModelStore:
             self.pipes[name] = joblib.load(path)
         self.classes = self.metrics["classes"]
         assert self.classes == config.CLASSES
+        self.none = self.classes.index("none")
+        # confidence cut-off per model (metrics.json "cutoff", picked in notebook 15); 0 = none
+        self.cutoffs = {name: float(card.get("cutoff", {}).get("t", 0.0)) for name, card in self.metrics["models"].items()}
         n = N_FEATURES[self.features_version]
         if self.metrics["input"]["features"] != n:
             raise RuntimeError(f"metrics.json says {self.metrics['input']['features']} features, "
@@ -90,6 +99,20 @@ class ModelStore:
         """(40, n): the same feature code as training, picked by metrics.json's features_version."""
         return frame_features(frame, self.features_version)
 
+    def label(self, name: str, X: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """One model on (n, features): class index per row (after its cut-off) and (n, 5) probabilities."""
+        pipe = self.pipes[name]
+        # predict_proba's columns follow pipe.classes_ (integers 0-4); map them back to CLASSES order
+        probs = np.zeros((len(X), len(self.classes)))
+        probs[:, pipe.classes_] = pipe.predict_proba(X)
+        if isinstance(pipe[-1], SVC):
+            # SVC: predict() uses the decision function, predict_proba() a calibrated estimate that can
+            # disagree with it. The label must be the one notebook 13 tested, so it comes from predict().
+            idx = np.asarray(pipe.predict(X))
+        else:
+            idx = probs.argmax(1)
+        return apply_cutoff(idx, probs, self.cutoffs[name], self.none), probs
+
     def predict(self, img: Image.Image) -> PhotoPrediction:
         t, timings = time.perf_counter(), {}
 
@@ -105,17 +128,8 @@ class ModelStore:
         X = self.features(frame); lap("features")  # v1 or v2, from metrics.json
 
         out = {}
-        for name, pipe in self.pipes.items():
-            p = pipe.predict_proba(X)
-            # predict_proba's columns follow pipe.classes_ (integers 0-4); map them back to CLASSES order
-            probs = np.zeros((len(X), len(self.classes)))
-            probs[:, pipe.classes_] = p
-            if isinstance(pipe[-1], SVC):
-                # SVC: predict() uses the decision function, predict_proba() a calibrated estimate that can
-                # disagree with it. The label must be the one notebook 13 tested, so it comes from predict().
-                idx = pipe.predict(X)
-            else:
-                idx = probs.argmax(1)
+        for name in self.pipes:
+            idx, probs = self.label(name, X)
             lap(f"model_{name}")
             out[name] = ModelPrediction(labels=[self.classes[i] for i in idx],
                                         confidence=[round(float(probs[k, i]), 4) for k, i in enumerate(idx)],
