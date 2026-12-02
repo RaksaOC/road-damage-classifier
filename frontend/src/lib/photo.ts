@@ -3,6 +3,8 @@
 import type { PhotoInput } from "@/domain/analysis";
 import { H, W, cropTop } from "@/domain/frame";
 import type { Sample } from "@/domain/sample";
+import { photoGps } from "./exifGps";
+import type { LatLng } from "./maps";
 
 export const ACCEPT = "image/jpeg,image/png,image/webp";
 const MAX_MB = 10; // same limit as the backend (MAX_UPLOAD_MB)
@@ -54,6 +56,7 @@ export interface PickedPhoto extends PhotoInput {
   original: string; // the photo as taken, for the crop animation
   size: { w: number; h: number };
   sample: Sample | null;
+  gps: LatLng | null; // where it was taken, from the photo's EXIF; the map starts there
 }
 
 async function pick(blob: Blob, name: string, source: PhotoInput["source"], sample: Sample | null): Promise<PickedPhoto> {
@@ -64,7 +67,7 @@ async function pick(blob: Blob, name: string, source: PhotoInput["source"], samp
     return {
       file: blob, filename: name, source, frame, truth: null,
       name: sample ? "Sample road" : name, src: frame.toDataURL("image/jpeg", 0.88),
-      original: preview(img), size: { w: img.width, h: img.height }, sample,
+      original: preview(img), size: { w: img.width, h: img.height }, sample, gps: await photoGps(blob),
     };
   } finally {
     URL.revokeObjectURL(url);

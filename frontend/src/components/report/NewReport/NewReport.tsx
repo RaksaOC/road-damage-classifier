@@ -217,7 +217,7 @@ export function NewReport({ onBusy }: { onBusy?: (busy: boolean) => void }) {
                       onSubmit={(e) => (e.preventDefault(), start())}
                     >
                       <h2>Where is this road?</h2>
-                      <LocationPicker onChange={setPlace} />
+                      <LocationPicker start={photo?.gps ?? null} onChange={setPlace} />
                       <button type="submit" className={cx(ui.btn, ui.primary, styles.go)} disabled={!place}>
                         {place ? "Check this road" : "Waiting for the location…"}
                       </button>

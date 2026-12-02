@@ -12,16 +12,18 @@ export interface Place extends LatLng {
 type Status = "locating" | "naming" | "ready" | "error";
 
 /**
- * Map for "where is this road?" (OpenFreeMap + MapLibre). Starts at the user's position (or Phnom Penh if they
- * say no); click the map or drag the pin to move it. The place name is looked up from the pin.
+ * Map for "where is this road?" (OpenFreeMap + MapLibre). Starts where the photo was taken (its GPS, `start`),
+ * else at the user's position, else Phnom Penh; click the map or drag the pin to move it. The place name is
+ * looked up from the pin.
  */
-export function LocationPicker({ onChange }: { onChange: (p: Place | null) => void }) {
+export function LocationPicker({ start = null, onChange }: { start?: LatLng | null; onChange: (p: Place | null) => void }) {
   const el = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<Status>("locating");
   const [place, setPlace] = useState<Place | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
+  const startRef = useRef(start); // read once when the map opens
 
   useEffect(() => {
     let live = true;
@@ -63,6 +65,12 @@ export function LocationPicker({ onChange }: { onChange: (p: Place | null) => vo
         moveTo({ lat: p.lat, lng: p.lng }, false);
       });
 
+      const fromPhoto = startRef.current;
+      if (fromPhoto) {
+        setNote("Placed where the photo was taken (from its GPS). Drag the pin if it's off.");
+        moveTo(fromPhoto, true);
+        return;
+      }
       const here = await currentPosition();
       if (!live) return;
       if (!here) setNote("Location is off, so the map starts in Phnom Penh. Tap the map to place the pin.");
