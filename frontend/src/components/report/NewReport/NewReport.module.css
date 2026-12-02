@@ -206,13 +206,15 @@
   width: 40px;
   padding: 0;
 }
-/* small tooltip below the button, from its data-tip text */
+/* small tooltip below the button, from its data-tip text. The round buttons end their row, so it lines
+   up with the button's right edge and grows leftwards: centred, it ran past the screen on phones (and,
+   even while hidden, made the page scroll sideways) */
 .round::after {
   content: attr(data-tip);
   position: absolute;
   top: calc(100% + 8px);
-  left: 50%;
-  transform: translate(-50%, -4px);
+  right: 0;
+  transform: translateY(-4px);
   padding: 5px 10px;
   border-radius: 8px;
   background: var(--ink);
@@ -228,7 +230,7 @@
 .round:hover::after,
 .round:focus-visible::after {
   opacity: 1;
-  transform: translate(-50%, 0);
+  transform: none;
 }
 @media (max-width: 860px) {
   .work {

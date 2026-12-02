@@ -41,8 +41,11 @@ class ModelCatalog:
         out = []
         for name, card in self.store.metrics["models"].items():
             pick = lambda s: Metrics(**{k: s[k] for k in ("macro_f1", "pothole_recall", "clean_road_flagged")}) if s else None
+            # with a confidence cut-off, show the scores of what the app actually does (notebook 15)
+            scored = card.get("cutoff") or card
             out.append(ModelInfo(id=name, title=card["title"], description=DESCRIPTIONS.get(name, ""),
-                                 status=card["status"], validation=pick(card["validation"]), test=pick(card["test"])))
+                                 status=card["status"], validation=pick(scored["validation"]),
+                                 test=pick(scored.get("test"))))
         return out
 
 

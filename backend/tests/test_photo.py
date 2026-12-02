@@ -1,4 +1,5 @@
-"""The app must cut photos exactly like training did: same frame, same squares, same 1,769 numbers."""
+"""The app must cut photos exactly like training did: same frame, same squares, same numbers
+(v1: 1,769 per square in X.npy; v2: 148 in X_v2.npy, whichever version models/ was trained on)."""
 import numpy as np
 import pandas as pd
 import pytest
@@ -26,9 +27,12 @@ def test_app_features_match_training(store, country):
     assert (meta["image_id"][idx] == image_id).all()
     path = pd.read_csv(config.PROCESSED / "04_clean" / "images_clean.csv").set_index("image_id").loc[image_id, "path"]
 
+    if not (config.RAW / path).exists():
+        pytest.skip("needs the raw RDD2022 photos in data/raw (not in git)")
     img = photo.load((config.RAW / path).read_bytes())
     X_app = store.features(photo.crop_resize(img))
-    X_train = np.load(FEAT / "X.npy", mmap_mode="r")[idx]
+    X_file = "X.npy" if store.features_version == 1 else f"X_v{store.features_version}.npy"
+    X_train = np.load(FEAT / X_file, mmap_mode="r")[idx]
     assert np.allclose(X_app, X_train, atol=1e-5), f"{image_id}: the app prepares squares differently from training"
 
     pred = store.predict(img)
