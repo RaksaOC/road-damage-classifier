@@ -40,12 +40,12 @@ export function Tour({ onClose }: { onClose: () => void }) {
             </figure>
             <figure className="panel p-patch" id="tp-patch">
               <div className="phead"><span className="label">Preprocess</span><h3>One square</h3></div>
-              <canvas id="t-patch" width={240} height={240} role="img" aria-label="One square, turned grayscale and shrunk to 32 by 32 pixels" />
+              <canvas id="t-patch" width={240} height={240} role="img" aria-label="One square: its colour compared with the whole photo, then its edge directions in four cells" />
               <p className="cap" id="t-patchCap" />
             </figure>
             <figure className="panel p-feat" id="tp-feat">
               <div className="phead"><span className="label">Features</span><h3>Numbers the model sees</h3></div>
-              <canvas id="t-feat" width={640} height={280} role="img" aria-label="1,024 pixel values compressed by PCA" />
+              <canvas id="t-feat" width={640} height={280} role="img" aria-label="The square's 148 numbers: shape, measurements, texture, colour and position" />
               <dl className="meas" id="t-hand" />
             </figure>
             <div className="panel p-model" id="tp-model">
@@ -68,7 +68,7 @@ export function Tour({ onClose }: { onClose: () => void }) {
             </div>
           </div>
           <p className="tour-now" id="t-now" />
-          <p className="tour-note">Tour photos are drawn by code and the model outputs are illustrative. Grayscale, resize and the 5 measurements are computed live.</p>
+          <p className="tour-note">Tour photos are drawn by code and the model outputs are illustrative. The square's 148 numbers are computed live, with a simplified copy of the app's feature code.</p>
         </div>
 
         <div className="tour-foot">

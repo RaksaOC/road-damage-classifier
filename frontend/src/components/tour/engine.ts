@@ -1,14 +1,15 @@
 // Tour engine: animates photo → square → numbers → model → map on the canvases inside the tour.
 // mountTour() runs while the tour is open and returns a cleanup function.
 import { BY, CELL, CLASSES, COLS, H, ROWS, W, clamp, labelCells, rng, scenePhoto, token, type ClassKey } from "@/lib/roadKit";
+import { GROUPS, TOTAL, photoStats, squareFeatures } from "./features";
 
 export const STAGES = [
   { name: "Photo", d: 1200, txt: "A phone or dashcam photo of the road comes in." },
   { name: "Grid", d: 1300, txt: "The photo is cut into an 8 × 5 grid of squares. Each square is checked on its own." },
   { name: "Crop", d: 1200, txt: "Take one square: 80 × 80 colour pixels." },
-  { name: "Grayscale", d: 1100, txt: "Drop the colour. Cracks and holes stay as dark shapes." },
-  { name: "Resize", d: 1400, txt: "Shrink to 32 × 32, so every square becomes the same 1,024 numbers." },
-  { name: "Features", d: 2500, txt: "Flatten the 1,024 numbers, compress them with PCA, and add 5 measurements we compute ourselves." },
+  { name: "Colour", d: 1400, txt: "Compare the square's colour with the whole photo's, so the light and the asphalt colour cancel out: 50 numbers." },
+  { name: "Shape & texture", d: 2200, txt: "In grayscale: which way the edges run in 4 big cells (HOG, 36 numbers), and the tiny patterns around every pixel at 3 sizes (LBP, 54 numbers)." },
+  { name: "Features", d: 2500, txt: "Add 5 simple measurements and where the square sits in the photo: 148 numbers. Every group is there because it made the models better." },
   { name: "Classify", d: 2000, txt: "Softmax regression, an SVM and a neural network each pick one of 5 classes." },
   { name: "Map", d: 3400, txt: "Every square gets a class. The damage adds up to a repair priority for the road." },
 ];
@@ -34,28 +35,11 @@ function buildScene(key: string) {
   const gd = gg.getImageData(0, 0, CELL, CELL);
   for (let i = 0; i < gd.data.length; i += 4) { const y = 0.299 * gd.data[i] + 0.587 * gd.data[i + 1] + 0.114 * gd.data[i + 2]; gd.data[i] = gd.data[i + 1] = gd.data[i + 2] = y; }
   gg.putImageData(gd, 0, 0);
-  const small: Record<number, HTMLCanvasElement> = {};
-  for (const res of [64, 48, 40, 32]) {
-    const c = document.createElement("canvas"); c.width = c.height = res; const g = c.getContext("2d")!;
-    g.imageSmoothingQuality = "high"; g.drawImage(grayP, 0, 0, res, res); small[res] = c;
-  }
-  const sd = small[32].getContext("2d")!.getImageData(0, 0, 32, 32).data, px = new Float32Array(1024);
-  for (let i = 0; i < 1024; i++) px[i] = sd[i * 4] / 255;
-  let mean = 0; for (const v of px) mean += v; mean /= 1024;
-  let vr = 0; for (const v of px) vr += (v - mean) ** 2; const std = Math.sqrt(vr / 1024);
-  let gx = 0, gy = 0, dark = 0;
-  for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
-    const v = px[y * 32 + x]; if (v < 0.2) dark++;
-    if (x < 31) gx += Math.abs(px[y * 32 + x + 1] - v);
-    if (y < 31) gy += Math.abs(px[(y + 1) * 32 + x] - v);
-  }
-  gx /= 992; gy /= 992;
-  const ratio = gx / Math.max(gy, 1e-6);
-  const dir = ratio > 1.2 ? "vertical lines" : ratio < 0.83 ? "horizontal lines" : "no main direction";
-  // low-frequency patterns of the square, standing in for what PCA keeps
-  const pairs: [number, number][] = []; for (let s = 1; pairs.length < 20; s++) for (let u = 0; u <= s && pairs.length < 20; u++) pairs.push([u, s - u]);
-  const comps = pairs.map(([u, v]) => { let s = 0; for (let y = 0; y < 32; y++) { const cy = Math.cos(((2 * y + 1) * v * Math.PI) / 64); for (let x = 0; x < 32; x++) s += (px[y * 32 + x] - mean) * Math.cos(((2 * x + 1) * u * Math.PI) / 64) * cy; } return s; });
-  const cmax = Math.max(...comps.map(Math.abs), 1e-6);
+  // the square's 148 numbers, computed live (see features.ts); the 5 measurements use a 64 x 64 copy, as the app does
+  const c64 = document.createElement("canvas"); c64.width = c64.height = 64;
+  const g64 = c64.getContext("2d")!; g64.imageSmoothingQuality = "high"; g64.drawImage(colorP, 0, 0, 64, 64);
+  const ref = photoStats(photo.getContext("2d")!.getImageData(0, 0, W, H));
+  const feats = squareFeatures(colorP.getContext("2d")!.getImageData(0, 0, CELL, CELL), g64.getImageData(0, 0, 64, 64), ref, fc, fr);
   const fTrue = cells[fr][fc], fp = probs[fr][fc];
   const swap: Partial<Record<ClassKey, ClassKey>> = { D00: "D10", D10: "D00" };
   const models = [
@@ -65,8 +49,7 @@ function buildScene(key: string) {
   ];
   let Ssum = 0; const counts: Partial<Record<ClassKey, number>> = {};
   cells.forEach((row, r) => row.forEach((t, c) => { if (t !== "none") { Ssum += BY[t].w * probs[r][c][t]; counts[t] = (counts[t] ?? 0) + 1; } }));
-  return { photo, cells, focus: S.focus, colorP, grayP, small, px, comps, cmax,
-    hand: { mean, std, edge: gx + gy, dark: dark / 1024, dir }, models, fTrue, fp, score: 10 * (1 - Math.exp(-Ssum / 6)), counts };
+  return { photo, cells, focus: S.focus, colorP, grayP, ref, feats, models, fTrue, fp, score: 10 * (1 - Math.exp(-Ssum / 6)), counts };
 }
 
 export function mountTour(root: HTMLElement, onClose: () => void, sceneKey = "pothole"): () => void {
@@ -139,13 +122,42 @@ export function mountTour(root: HTMLElement, onClose: () => void, sceneKey = "po
     } else if (s === 2) {
       const w = Z * (0.33 + 0.67 * ease(p)); g.imageSmoothingEnabled = true; g.drawImage(scene.colorP, (Z - w) / 2, (Z - w) / 2, w, w); cap = "80 × 80 colour pixels";
     } else if (s === 3) {
-      g.imageSmoothingEnabled = true; g.drawImage(scene.colorP, 0, 0, Z, Z); g.globalAlpha = ease(p); g.drawImage(scene.grayP, 0, 0, Z, Z); g.globalAlpha = 1;
-      cap = "Grayscale: one brightness number per pixel";
+      // the square's average colour next to the whole photo's: the colour numbers are the difference
+      g.imageSmoothingEnabled = true; g.drawImage(scene.colorP, 0, 0, Z, Z);
+      const a = ease(p), bh = 62, y = Z - bh * a, sw = 26;
+      g.fillStyle = "rgba(0,0,0,.62)"; g.fillRect(0, y, Z, bh);
+      g.font = "500 13px system-ui, sans-serif"; g.textBaseline = "middle";
+      [["Photo", scene.ref.rgb], ["Square", scene.feats.rgb]].forEach(([label, c], i) => {
+        const x = 14 + i * 114, cy = y + bh / 2;
+        g.fillStyle = `rgb(${(c as number[]).join(",")})`; g.fillRect(x, cy - sw / 2, sw, sw);
+        g.strokeStyle = "rgba(255,255,255,.7)"; g.lineWidth = 1; g.strokeRect(x + 0.5, cy - sw / 2 + 0.5, sw - 1, sw - 1);
+        g.fillStyle = "#fff"; g.fillText(label as string, x + sw + 8, cy);
+      });
+      g.textBaseline = "alphabetic";
+      cap = "Colour, measured against the photo's average";
     } else {
-      const steps = [64, 48, 40, 32], res = s === 4 ? steps[Math.min(3, Math.floor(p * 4))] : 32;
-      g.imageSmoothingEnabled = false; g.drawImage(scene.small[res], 0, 0, Z, Z); g.imageSmoothingEnabled = true;
-      if (res === 32) { g.strokeStyle = "rgba(0,0,0,.18)"; g.lineWidth = 1; for (let i = 1; i < 32; i++) { const v = Math.round((i * Z) / 32) + 0.5; g.beginPath(); g.moveTo(v, 0); g.lineTo(v, Z); g.moveTo(0, v); g.lineTo(Z, v); g.stroke(); } }
-      cap = res === 32 ? "32 × 32 = 1,024 numbers, each 0 (black) to 1 (white)" : `Shrinking… ${res} × ${res}`;
+      // grayscale, then the edge directions of each 40 px cell (HOG): longer line = more edge running that way
+      const k = s === 4 ? ease(clamp(p / 0.35, 0, 1)) : 1, r = s === 4 ? ease(clamp((p - 0.35) / 0.55, 0, 1)) : 1;
+      g.imageSmoothingEnabled = true; g.drawImage(scene.colorP, 0, 0, Z, Z);
+      g.globalAlpha = k; g.drawImage(scene.grayP, 0, 0, Z, Z); g.globalAlpha = 1;
+      if (r > 0) {
+        const half = Z / 2;
+        g.globalAlpha = r; g.strokeStyle = "rgba(255,255,255,.75)"; g.lineWidth = 1.5;
+        g.beginPath(); g.moveTo(half, 0); g.lineTo(half, Z); g.moveTo(0, half); g.lineTo(Z, half); g.stroke();
+        g.lineCap = "round";
+        scene.feats.hogCells.forEach((bins, i) => {
+          const cx = (i % 2) * half + half / 2, cy = Math.floor(i / 2) * half + half / 2, top = Math.max(...bins, 1e-6);
+          bins.forEach((v, b) => {
+            // bin b holds gradients at b x 20°; the edge itself runs at right angles to its gradient
+            const t = ((b * 20 + 10 + 90) * Math.PI) / 180, len = (v / top) * (half / 2 - 8) * r, dx = Math.cos(t) * len, dy = -Math.sin(t) * len;
+            for (const [w, col] of [[6, "rgba(0,0,0,.45)"], [3, T["--accent"] || "#ff7759"]] as const) {
+              g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(cx - dx, cy - dy); g.lineTo(cx + dx, cy + dy); g.stroke();
+            }
+          });
+        });
+        g.lineCap = "butt"; g.globalAlpha = 1;
+      }
+      cap = s === 4 && r === 0 ? "Grayscale for shape and texture" : "Edge directions in 4 cells (HOG), plus texture (LBP)";
     }
     setText("t-patchCap", cap);
   }
@@ -153,27 +165,37 @@ export function mountTour(root: HTMLElement, onClose: () => void, sceneKey = "po
   function drawFeat(s: number, p: number) {
     const g = feat, FW = 640, FH = 280;
     g.clearRect(0, 0, FW, FH); g.font = "22px system-ui, sans-serif"; g.textBaseline = "alphabetic";
-    if (s < 5) { g.fillStyle = T["--muted"]; g.textAlign = "center"; g.fillText("Numbers appear here after the resize", FW / 2, FH / 2); g.textAlign = "left"; return; }
-    const p1 = s === 5 ? clamp(p / 0.45, 0, 1) : 1, p2 = s === 5 ? clamp((p - 0.5) / 0.5, 0, 1) : 1, stripA = s === 5 ? 1 - ease(p2) : 0;
-    if (stripA > 0.01) {
-      const n = Math.floor(ease(p1) * 1024), cw = 600 / 256; g.globalAlpha = stripA;
-      for (let i = 0; i < n; i++) { const row = Math.floor(i / 256), col = i % 256, v = Math.round(scene.px[i] * 255); g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(20 + col * cw, 46 + row * 46, Math.ceil(cw), 34); }
-      g.fillStyle = T["--ink"]; g.fillText("1,024 pixel values in one row", 20, 30); g.globalAlpha = 1;
-    }
-    if (p2 > 0) {
-      const a = ease(p2), base = 160, bw = 22, gap = 8.5; g.globalAlpha = a;
-      g.fillStyle = T["--ink"]; g.fillText("Compressed by PCA: 50 numbers (first 20 shown)", 20, 30);
-      g.strokeStyle = T["--line"]; g.lineWidth = 2; g.beginPath(); g.moveTo(16, base); g.lineTo(624, base); g.stroke();
-      g.fillStyle = T["--accent"];
-      scene.comps.forEach((v, i) => { const h = (v / scene.cmax) * 95 * a, x = 22 + i * (bw + gap); if (h >= 0) g.fillRect(x, base - h, bw, h); else g.fillRect(x, base, bw, -h); });
-      g.fillStyle = T["--muted"]; g.font = "18px ui-monospace, monospace";
-      g.fillText("PC1", 18, FH - 8); g.textAlign = "right"; g.fillText("PC20", 622, FH - 8); g.textAlign = "left"; g.globalAlpha = 1;
+    if (s < 5) { g.fillStyle = T["--muted"]; g.textAlign = "center"; g.fillText("The square's numbers appear here", FW / 2, FH / 2); g.textAlign = "left"; return; }
+    // all 148 numbers as bars, group by group (each group scaled to its own largest value), then the group names
+    const p1 = s === 5 ? clamp(p / 0.7, 0, 1) : 1, la = s === 5 ? ease(clamp((p - 0.55) / 0.45, 0, 1)) : 1;
+    const gapG = 12, w = (600 - gapG * (GROUPS.length - 1)) / TOTAL, base = 140, amp = 70, shown = Math.floor(ease(p1) * TOTAL);
+    g.fillStyle = T["--ink"]; g.font = "24px system-ui, sans-serif"; g.fillText(`${TOTAL} numbers per square`, 20, 30);
+    let x = 20, i = 0; const spans: [number, number][] = [];
+    scene.feats.groups.forEach((vals, gi) => {
+      const x0 = x, top = Math.max(...vals.map(Math.abs), 1e-9), col = gi % 2 ? T["--ink"] : T["--accent"];
+      g.fillStyle = col;
+      for (const v of vals) {
+        if (i < shown) { const h = (v / top) * amp; g.fillRect(x, h >= 0 ? base - h : base, Math.max(1, w - 0.8), Math.max(1, Math.abs(h))); }
+        i++; x += w;
+      }
+      g.globalAlpha = 0.5; g.fillRect(x0, base, x - x0, 1.5); g.globalAlpha = 1;
+      spans.push([x0, x]); x += gapG;
+    });
+    if (la > 0) {
+      g.globalAlpha = la; g.font = "21px system-ui, sans-serif"; g.fillStyle = T["--muted"];
+      // big groups on the first line, centred; the two small ones on a second line so nothing overlaps
+      GROUPS.forEach((gr, gi) => {
+        const [a, b] = spans[gi], small = gr.count < 10;
+        g.textAlign = small ? (gi === GROUPS.length - 1 ? "right" : "center") : "center";
+        g.fillText(`${gr.n} · ${gr.count}`, small && gi === GROUPS.length - 1 ? b : (a + b) / 2, small ? FH - 6 : FH - 38);
+      });
+      g.textAlign = "left"; g.globalAlpha = 1;
     }
   }
 
   function updatePanels(s: number, p: number) {
-    const on = s > 5 || (s === 5 && p > 0.55), h = scene.hand;
-    const rows: [string, string][] = [["Brightness", h.mean.toFixed(2)], ["Contrast", h.std.toFixed(2)], ["Edge strength", h.edge.toFixed(2)], ["Dark area", pct(h.dark)], ["Edge direction", h.dir]];
+    const on = s > 5 || (s === 5 && p > 0.55), m = scene.feats.measures;
+    const rows: [string, string][] = [["Darker than the photo", pct(m[0])], ["Edge pixels", pct(m[1])], ["Change left ↔ right", pct(m[2])], ["Change up ↕ down", pct(m[3])], ["Contrast", m[4].toFixed(2)]];
     setHTML("t-hand", rows.map(([k, v]) => `<dt>${k}</dt><dd>${on ? v : "–"}</dd>`).join(""));
 
     const active = s === 6 ? Math.min(2, Math.floor(p * 3.2)) : -1;
