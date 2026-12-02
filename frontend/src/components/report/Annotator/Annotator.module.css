@@ -17,6 +17,10 @@
 /* ---- photo ------------------------------------------------------------------------------ */
 .viewport {
   position: relative;
+  /* width from the grid column, height from the ratio: stretched to a taller tools panel, the ratio
+     would set the width from that height instead and push the photo over the panel */
+  align-self: start;
+  width: 100%;
   aspect-ratio: 640 / 400;
   border-radius: var(--r-card);
   overflow: hidden;
