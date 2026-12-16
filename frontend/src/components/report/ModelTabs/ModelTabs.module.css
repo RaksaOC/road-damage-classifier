@@ -1,7 +1,6 @@
 .tabs {
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
   padding: 4px;
   border-radius: 16px;
@@ -68,4 +67,75 @@
 }
 .score[data-level="low"] {
   --p: var(--c-d00);
+}
+
+/* "Neural network" tab: which network it shows, its score and a chevron for the menu */
+.sub {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.variant {
+  font-family: var(--f-mono);
+  font-size: 0.72rem;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  line-height: 1.4;
+}
+.chev {
+  color: var(--muted);
+  transition: transform 0.2s var(--ease);
+}
+.chevOpen {
+  transform: rotate(180deg);
+}
+
+/* the menu of networks (portalled, fixed position) */
+.menu {
+  position: fixed;
+  z-index: 60;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  box-shadow: var(--pop);
+  outline: none;
+}
+.item {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  padding: 9px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  color: var(--ink);
+}
+.active {
+  background: var(--card);
+}
+.disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.check {
+  color: var(--accent-text);
+  font-weight: 700;
+}
+.itemText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.itemName {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.hint {
+  font-size: 0.76rem;
+  color: var(--muted);
 }
