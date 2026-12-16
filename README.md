@@ -25,15 +25,16 @@ backend/
   app/domain.py        shapes + priority rule (mirrors frontend/src/domain)
   ml/photo.py          photo → 640 × 400 → 40 squares (same as training)
   ml/predict.py        loads the frozen models, checks their SHA-256 against metrics.json
+  ml/cnn.py            the CNN (notebook 11_4_cnn) as the app runs it: models/cnn/cnn.onnx on ONNX Runtime
   ml/notebooks/        phases 1–13 · ml/scripts/pick_samples.py: sample photos (raw dataset files)
-  models/              frozen models + metrics.json from notebook 13 (not committed)
+  models/              frozen models + metrics.json (notebook 14b) · models/cnn/: the CNN (notebook 11_4_cnn)
 ```
 
 Request flow (Next forwards `/api/*` to `API_URL`):
 
 1. `POST /api/uploads` → a signed form for one new key `incoming/<uuid>`, good for 10 minutes. MinIO itself enforces the image type and the size limit.
 2. The browser posts the photo straight to MinIO; the API never handles the upload. Sample roads take the same path, so every check has its own copy.
-3. `POST /api/analyze` with that key → `services.AnalysisService` reads it from MinIO → `ml.predict` (crop, squares, `features.extract`, 3 models).
+3. `POST /api/analyze` with that key → `services.AnalysisService` reads it from MinIO → `ml.predict` (crop, squares, features, 3 feature models, plus the CNN on the raw squares).
 4. The photo is kept as `originals/<id>` and the frame as `frames/<id>.jpg` in MinIO. Postgres stores the predictions and the keys, not the images.
 5. The answer is JSON with the 40 squares per model, and `image_url` is a signed link to the frame that stays the same all day, so browsers cache it.
 
@@ -52,7 +53,7 @@ createdb rdc                      # the API creates its tables on startup
 
 # backend: the frozen models are in backend/models/ (from notebook 13); the tests also need data/
 cd backend
-uv sync
+uv sync                           # add --group dl to run the CNN notebook (PyTorch)
 uv run uvicorn main:app --reload --port 8600
 createdb rdc_test && uv run pytest   # API tests use the rdc_test database and an in-memory photo store
 

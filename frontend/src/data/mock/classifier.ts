@@ -69,8 +69,8 @@ export function fromPixels(frame: HTMLCanvasElement, r: Rng): Grid<ClassKey> {
 }
 
 /** Each "model" gets some squares wrong, the weaker ones more often. */
-const ERROR_RATE: Record<ModelId, number> = { mlp: 0.03, svm: 0.06, softmax: 0.11 };
-const CONFIDENCE: Record<ModelId, number> = { mlp: 0.74, svm: 0.7, softmax: 0.62 };
+const ERROR_RATE: Record<ModelId, number> = { mlp: 0.03, cnn: 0.05, svm: 0.06, softmax: 0.11 };
+const CONFIDENCE: Record<ModelId, number> = { mlp: 0.74, cnn: 0.68, svm: 0.7, softmax: 0.62 };
 const OTHERS: ClassKey[] = ["D00", "D10", "D20", "none"];
 
 export function asModel(base: Grid<ClassKey>, model: ModelId, r: Rng): ModelResult {
@@ -80,8 +80,10 @@ export function asModel(base: Grid<ClassKey>, model: ModelId, r: Rng): ModelResu
 }
 
 export function classifyAll(base: Grid<ClassKey>, r: Rng): Record<ModelId, ModelResult> {
-  return { mlp: asModel(base, "mlp", r), svm: asModel(base, "svm", r), softmax: asModel(base, "softmax", r) };
+  return { mlp: asModel(base, "mlp", r), cnn: asModel(base, "cnn", r), svm: asModel(base, "svm", r), softmax: asModel(base, "softmax", r) };
 }
 
-export const averagePriority = (res: Record<ModelId, ModelResult>) =>
-  Math.round(((res.mlp.priority + res.svm.priority + res.softmax.priority) / 3) * 10) / 10;
+export const averagePriority = (res: Partial<Record<ModelId, ModelResult>>) => {
+  const p = Object.values(res).map((m) => m.priority);
+  return Math.round((p.reduce((a, b) => a + b, 0) / p.length) * 10) / 10;
+};

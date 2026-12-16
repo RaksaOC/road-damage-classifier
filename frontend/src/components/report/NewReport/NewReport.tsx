@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import ui from "@/components/ui/primitives/primitives.module.css";
 import type { Analysis } from "@/domain/analysis";
 import { SQUARES } from "@/domain/frame";
-import { DEFAULT_MODEL, type ModelId } from "@/domain/model";
+import { DEFAULT_MODEL, modelsIn, type ModelId } from "@/domain/model";
 import { reportsChanged } from "@/hooks/useReports";
 import { cx } from "@/lib/cx";
 import { errorMessage, services } from "@/services";
@@ -26,7 +26,7 @@ type Phase = "pick" | "details" | "checking" | "done";
 type Request = { status: "running" | "done" | "error"; error: string | null };
 type Save = { status: "idle" | "saving" | "saved" | "error"; error: string | null };
 
-/** Photo → details → all three models (services.analysis) → result. Only "Save record" makes it a report. */
+/** Photo → details → every model (services.analysis) → result. Only "Save record" makes it a report. */
 export function NewReport({ onBusy }: { onBusy?: (busy: boolean) => void }) {
   const [phase, setPhase] = useState<Phase>("pick");
   const [photo, setPhoto] = useState<PickedPhoto | null>(null);
@@ -251,7 +251,7 @@ export function NewReport({ onBusy }: { onBusy?: (busy: boolean) => void }) {
                         <ModelTabs
                           value={tab}
                           onChange={setTab}
-                          scores={{ mlp: analysis.results.mlp.priority, svm: analysis.results.svm.priority, softmax: analysis.results.softmax.priority }}
+                          scores={Object.fromEntries(modelsIn(analysis.results).map((m) => [m, analysis.results[m]!.priority]))}
                         />
                       </motion.div>
                       <motion.div variants={item}>

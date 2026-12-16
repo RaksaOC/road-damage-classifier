@@ -28,7 +28,7 @@ export interface Analysis {
   createdAt: string; // ISO
   imageUrl: string; // the 640 × 400 frame the models saw
   originalSize: { w: number; h: number };
-  results: Record<ModelId, ModelResult>;
+  results: Partial<Record<ModelId, ModelResult>>; // every model; older reports have no "cnn"
   priority: number; // average of the models
   timings: StageTimings | null; // null when nothing really ran (mock mode)
   correction: Correction | null; // what a user says is really there

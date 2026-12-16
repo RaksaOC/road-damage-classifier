@@ -71,12 +71,15 @@ def test_priority_matches_frontend_formula():
 def test_analyze_save_list_delete(client, files):
     r = client.get("/api/health").json()
     assert r["model_loaded"] and r["database"] and r["storage"]
-    assert {m["id"] for m in client.get("/api/models").json()} == {"softmax", "svm", "mlp"}
+    # the three feature models, and the CNN when models/cnn/ is there (it is part of the release)
+    expected = {"softmax", "svm", "mlp"} | ({"cnn"} if (config.MODELS / "cnn" / "metrics.json").exists() else set())
+    assert r["cnn_error"] is None
+    assert {m["id"] for m in client.get("/api/models").json()} == expected
 
     a = check(client, files, road_photo())
     assert a.status_code == 201, a.text
     a = a.json()
-    assert set(a["results"]) == {"softmax", "svm", "mlp"}
+    assert set(a["results"]) == expected
     mlp = a["results"]["mlp"]
     assert len(mlp["labels"]) == 5 and all(len(row) == 8 for row in mlp["labels"])
     assert sum(mlp["counts"].values()) == 40

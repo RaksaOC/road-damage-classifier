@@ -54,7 +54,8 @@ def health(request: Request) -> dict:
     loaded = s.store is not None
     files = s.files.is_up()
     return {"ok": loaded and database and files, "model_loaded": loaded, "models": s.store.names if s.store else [],
-            "database": database, "storage": files, "error": s.load_error}
+            "database": database, "storage": files, "error": s.load_error,
+            "cnn_error": s.store.cnn_error if s.store else None}
 
 
 @router.get("/models")

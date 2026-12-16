@@ -13,7 +13,7 @@ export const ANALYSIS_STEPS: { title: string; ms?: (t: StageTimings) => number }
   { title: "Resizing to 640 × 400", ms: (t) => t.resize },
   { title: "Cutting the photo into 40 squares", ms: (t) => t.squares },
   { title: "Measuring every square", ms: (t) => t.features },
-  { title: "Classifying with all 3 models", ms: (t) => Object.values(t.models).reduce((a, b) => a + (b ?? 0), 0) },
+  { title: "Classifying with all 4 models", ms: (t) => Object.values(t.models).reduce((a, b) => a + (b ?? 0), 0) },
   { title: "Scoring the repair priority" },
 ];
 /** Index of the step that waits for the server's answer. */

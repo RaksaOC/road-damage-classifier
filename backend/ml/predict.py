@@ -1,10 +1,12 @@
-"""The only place the app touches the models: photo -> 40 squares -> features -> every frozen model.
+"""The only place the app touches the models: photo -> 40 squares -> features -> every frozen model,
+plus the CNN (models/cnn/, notebook 11_4_cnn), which reads the 40 squares themselves.
 
 Loads models/*.joblib once (they were frozen and tested in notebook 13) and checks them against
 metrics.json, so the app can't silently run a model that differs from the tested one.
 """
 import hashlib
 import json
+import logging
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -16,6 +18,8 @@ from PIL import Image
 from sklearn.svm import SVC
 
 from ml import config, features, features_v2, photo
+
+log = logging.getLogger("rdc")
 
 N_FEATURES = {1: features.N_FEATURES, 2: features_v2.N_FEATURES}
 
@@ -86,9 +90,24 @@ class ModelStore:
             raise RuntimeError(f"metrics.json says {self.metrics['input']['features']} features, "
                                f"features v{self.features_version} makes {n}")
 
+        # The CNN (models/cnn/): optional, so the feature models still run if its folder or onnxruntime is missing.
+        self.cnn, self.cnn_error = None, None
+        if (models_dir / "cnn" / "metrics.json").exists():
+            try:
+                from ml.cnn import CnnModel
+                self.cnn = CnnModel(models_dir / "cnn", verify)
+            except Exception as e:
+                self.cnn_error = f"models/cnn/ not loaded: {e}"
+                log.warning(self.cnn_error)
+
     @property
     def names(self) -> list[str]:
-        return list(self.pipes)
+        return list(self.pipes) + (["cnn"] if self.cnn else [])
+
+    @property
+    def cards(self) -> dict[str, dict]:
+        """Every loaded model's card: the feature models' from metrics.json, the CNN's from models/cnn/."""
+        return self.metrics["models"] | ({"cnn": self.cnn.card} if self.cnn else {})
 
     @property
     def features_version(self) -> int:
@@ -124,7 +143,7 @@ class ModelStore:
 
         cropped = photo.crop(img); lap("crop")
         frame = photo.resize(cropped); lap("resize")
-        photo.squares(frame); lap("squares")  # timed on its own for the progress view; features() cuts again
+        squares = photo.squares(frame); lap("squares")  # the CNN reads these; features() cuts its own
         X = self.features(frame); lap("features")  # v1 or v2, from metrics.json
 
         out = {}
@@ -134,4 +153,11 @@ class ModelStore:
             out[name] = ModelPrediction(labels=[self.classes[i] for i in idx],
                                         confidence=[round(float(probs[k, i]), 4) for k, i in enumerate(idx)],
                                         probs=np.round(probs, 4).tolist(), ms=timings[f"model_{name}"])
+        if self.cnn:  # no features: the network reads the 40 colour squares
+            probs = self.cnn.predict_proba(squares)
+            idx = probs.argmax(1)
+            lap("model_cnn")
+            out["cnn"] = ModelPrediction(labels=[self.classes[i] for i in idx],
+                                         confidence=[round(float(probs[k, i]), 4) for k, i in enumerate(idx)],
+                                         probs=np.round(probs, 4).tolist(), ms=timings["model_cnn"])
         return PhotoPrediction(frame=frame, original_size=img.size, models=out, timings_ms=timings)

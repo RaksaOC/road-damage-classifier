@@ -10,7 +10,7 @@ import { PriorityCard } from "@/components/report/PriorityCard";
 import { RoadView } from "@/components/report/RoadView";
 import { Drawer } from "@/components/ui/Drawer";
 import ui from "@/components/ui/primitives/primitives.module.css";
-import { DEFAULT_MODEL, MODEL_ORDER, type ModelId } from "@/domain/model";
+import { DEFAULT_MODEL, modelsIn, type ModelId } from "@/domain/model";
 import { reportCode } from "@/domain/report";
 import { useAsync } from "@/hooks/useAsync";
 import { reportsChanged } from "@/hooks/useReports";
@@ -20,7 +20,7 @@ import { osmLink } from "@/lib/maps";
 import { services } from "@/services";
 import styles from "./ReportDetail.module.css";
 
-/** One report in a side drawer: the photo and what each of the three models found. Loaded by id. */
+/** One report in a side drawer: the photo and what each model found. Loaded by id. */
 export function ReportDetail({ id, onClose }: { id: string | null; onClose: () => void }) {
   const [correcting, setCorrecting] = useState(false);
   const [tab, setTab] = useState<ModelId>(DEFAULT_MODEL);
@@ -74,7 +74,7 @@ export function ReportDetail({ id, onClose }: { id: string | null; onClose: () =
           <ModelTabs
             value={tab}
             onChange={setTab}
-            scores={Object.fromEntries(MODEL_ORDER.map((m) => [m, report.analysis.results[m].priority])) as Record<ModelId, number>}
+            scores={Object.fromEntries(modelsIn(report.analysis.results).map((m) => [m, report.analysis.results[m]!.priority]))}
           />
           {correcting ? (
             <Annotator
@@ -108,7 +108,7 @@ export function ReportDetail({ id, onClose }: { id: string | null; onClose: () =
               <dt>Reported</dt>
               <dd>{fullDate(report.createdAt)}</dd>
               <dt>Average</dt>
-              <dd>{report.priority.toFixed(1)} / 10 across 3 models</dd>
+              <dd>{report.priority.toFixed(1)} / 10 across {modelsIn(report.analysis.results).length} models</dd>
             </dl>
             {report.lat !== null && report.lng !== null && (
               <div className={styles.where}>

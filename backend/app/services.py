@@ -15,7 +15,8 @@ log = logging.getLogger("rdc")
 DESCRIPTIONS = {  # what each frozen model is, in one line (settings come from metrics.json)
     "softmax": "Linear baseline: logistic regression, C = 10",
     "svm": "RBF kernel, C = 10, gamma = scale",
-    "mlp": "Neural network: 2 hidden layers of 256 and 128 units",
+    "mlp": "Neural network on the 148 features: 2 hidden layers of 256 and 128 units",
+    "cnn": "Small CNN on the raw colour square: 3 convolution blocks (32, 64, 128 filters), no hand-made features",
 }
 
 
@@ -39,7 +40,7 @@ class ModelCatalog:
         if self.store is None:
             raise ModelsUnavailable
         out = []
-        for name, card in self.store.metrics["models"].items():
+        for name, card in self.store.cards.items():
             pick = lambda s: Metrics(**{k: s[k] for k in ("macro_f1", "pothole_recall", "clean_road_flagged")}) if s else None
             # with a confidence cut-off, show the scores of what the app actually does (notebook 15)
             scored = card.get("cutoff") or card
@@ -78,7 +79,7 @@ class AnalysisService:
 
         runs = []
         for name, m in pred.models.items():
-            runs.append(NewModelRun(model=name, sha256=self.store.metrics["models"][name]["sha256"], labels=m.labels,
+            runs.append(NewModelRun(model=name, sha256=self.store.cards[name]["sha256"], labels=m.labels,
                                     confidence=m.confidence, probs=m.probs, priority=domain.priority_score(m.labels),
                                     predict_ms=m.ms))
         average = round(sum(r.priority for r in runs) / len(runs), 1)

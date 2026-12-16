@@ -29,6 +29,8 @@ const MODELS: ModelInfo[] = [
     validation: { macroF1: 0.2571, potholeRecall: 0.2591, cleanRoadFlagged: 0.3795 }, test: { macroF1: 0.2528, potholeRecall: 0.2306, cleanRoadFlagged: 0.3659 } },
   { id: "mlp", title: "MLP neural network", description: "Neural network: 2 hidden layers of 256 and 128 units", status: "tuned + Phase 12",
     validation: { macroF1: 0.2234, potholeRecall: 0.6102, cleanRoadFlagged: 0.4643 }, test: { macroF1: 0.224, potholeRecall: 0.5361, cleanRoadFlagged: 0.4499 } },
+  { id: "cnn", title: "CNN (small, from scratch)", description: "Small CNN on the raw colour square: 3 convolution blocks (32, 64, 128 filters)", status: "raw squares, notebook 11_4_cnn",
+    validation: { macroF1: 0.2721, potholeRecall: 0.6029, cleanRoadFlagged: 0.395 }, test: { macroF1: 0.2729, potholeRecall: 0.5472, cleanRoadFlagged: 0.3876 } },
 ];
 
 /* Made-up places for the seeded history. */
@@ -156,7 +158,7 @@ export function createMockServices(): Services {
         const report: Report = {
           id: crypto.randomUUID(), number: Math.max(0, ...list.map((x) => x.number)) + 1, createdAt: new Date().toISOString(),
           location, lat, lng, priority: a.priority, imageUrl: a.imageUrl,
-          preview: { model: "mlp", labels: a.results.mlp.labels }, mainIssue: mainIssue(a.results.mlp.labels), corrected: !!a.correction, analysis: a,
+          preview: { model: "mlp", labels: a.results.mlp!.labels }, mainIssue: mainIssue(a.results.mlp!.labels), corrected: !!a.correction, analysis: a,
         };
         save([report, ...list]);
         return report;
