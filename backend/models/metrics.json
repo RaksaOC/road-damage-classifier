@@ -14,7 +14,6 @@
     "D40 \u00b7 Pothole",
     "none \u00b7 No damage"
   ],
-  "features_version": 2,
   "input": {
     "square_px": 80,
     "features": 148,
@@ -26,7 +25,7 @@
       "hsv20",
       "pos"
     ],
-    "feature_code": "ml/features_v2.py extract_photo()",
+    "feature_code": "ml/features.py extract_photo()",
     "photo": "640 x 400, 8 x 5 squares"
   },
   "trained_on": {
@@ -51,10 +50,10 @@
       "sha256": "4f974a7f442e47a1ff8160f2701e12c85736b7f6e450c406ae1fe925bea4a549",
       "size_mb": 0.01,
       "frozen_at": "2026-11-30T17:39:44+00:00",
-      "trained_in": "ml/notebooks/14b_v2_release.ipynb",
+      "trained_in": "ml/notebooks/14b_release.ipynb",
       "settings_from": "ml/notebooks/11_1_softmax.ipynb",
       "owner": "Rafat",
-      "status": "v2 features, no PCA",
+      "status": "148 features, no PCA",
       "pipeline": [
         "scale: StandardScaler",
         "clf: LogisticRegression"
@@ -187,7 +186,7 @@
         "predict_ms_per_photo": 0.08
       },
       "previous": {
-        "features_version": 1,
+        "features": "HOG, ml/hog_features.py (notebook 13)",
         "validation_macro_f1": 0.2094,
         "test_macro_f1": 0.2164
       }
@@ -198,10 +197,10 @@
       "sha256": "40b059616c85adaf502a2bcb7d21703cb932fa4feffccd65a78c7dd20fda91da",
       "size_mb": 32.45,
       "frozen_at": "2026-11-30T17:39:44+00:00",
-      "trained_in": "ml/notebooks/14b_v2_release.ipynb",
+      "trained_in": "ml/notebooks/14b_release.ipynb",
       "settings_from": "ml/notebooks/11_2_svm.ipynb",
       "owner": "Rotana",
-      "status": "v2 features, no PCA, confidence cut-off 0.2",
+      "status": "148 features, no PCA, confidence cut-off 0.2",
       "pipeline": [
         "scale: StandardScaler",
         "clf: SVC"
@@ -336,7 +335,7 @@
         "predict_ms_per_photo": 193.0
       },
       "previous": {
-        "features_version": 1,
+        "features": "HOG, ml/hog_features.py (notebook 13)",
         "validation_macro_f1": 0.2571,
         "test_macro_f1": 0.2528
       },
@@ -371,10 +370,10 @@
       "sha256": "025bb979f64464418e33146ba26ebf9a535378d3c6166409f798aaefc2eab423",
       "size_mb": 0.88,
       "frozen_at": "2026-11-30T17:39:44+00:00",
-      "trained_in": "ml/notebooks/14b_v2_release.ipynb",
+      "trained_in": "ml/notebooks/14b_release.ipynb",
       "settings_from": "ml/notebooks/11_3_mlp.ipynb",
       "owner": "team lead",
-      "status": "v2 features, no PCA",
+      "status": "148 features, no PCA",
       "pipeline": [
         "scale: StandardScaler",
         "clf: MLPClassifier"
@@ -511,7 +510,7 @@
         "predict_ms_per_photo": 0.11
       },
       "previous": {
-        "features_version": 1,
+        "features": "HOG, ml/hog_features.py (notebook 13)",
         "validation_macro_f1": 0.2234,
         "test_macro_f1": 0.224
       }

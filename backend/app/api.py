@@ -36,7 +36,7 @@ def catalog(request: Request) -> ModelCatalog:
 
 
 NO_MODELS = HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE,
-                          "The models aren't loaded on the server. Run notebook 13 to create backend/models/.")
+                          "The models aren't loaded on the server. Run notebook 14b to create backend/models/.")
 
 
 @router.get("/health")

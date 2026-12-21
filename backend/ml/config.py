@@ -7,6 +7,7 @@ BACKEND = Path(__file__).resolve().parent.parent
 RAW = BACKEND / "data" / "raw"  # the original RDD2022 dataset, never edited
 PROCESSED = BACKEND / "data" / "processed"  # everything we generate (CSVs, features)
 MODELS = BACKEND / "models"  # saved pipelines and metrics.json
+HOG_MODELS = MODELS / "hog"  # the first models, on the HOG features (notebook 13); the app serves MODELS
 
 COUNTRIES = ["Japan", "India", "Czech"]  # subset (guide, Phase 2)
 CLASSES = ["D00", "D10", "D20", "D40", "none"]

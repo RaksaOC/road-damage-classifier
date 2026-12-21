@@ -6,7 +6,7 @@ writes: frontend/public/samples/<image_id>.jpg, the raw dataset files, nothing e
 exactly like a user's own photo. Paste the list it prints into frontend/src/data/shared/samples.ts.
 
 These are chosen BECAUSE the models do well on them, so the app says so: a typical photo scores lower
-(see notebook 13: test macro F1 0.22-0.25 with v1 features; notebook 14b for v2).
+(see notebook 14b for the test scores).
 """
 import shutil
 
@@ -32,20 +32,18 @@ CATEGORIES = [
 EXTRA = ["Czech_001512", "India_005619", "Japan_000613"]
 
 
-def test_features(store, test):
-    """The test squares' features in the version the frozen models were trained on (v1: X.npy, v2: X_v2.npy)."""
-    if store.features_version == 1:
-        return test.X
+def test_features():
+    """The test squares' features (09_features/X.npy, made with ml/features.py), in load_test() order."""
     from ml.training import FEATURES
     meta = np.load(FEATURES / "meta.npz", allow_pickle=True)
-    X = np.load(FEATURES / f"X_v{store.features_version}.npy", mmap_mode="r")
+    X = np.load(FEATURES / "X.npy", mmap_mode="r")
     return np.asarray(X[np.flatnonzero(meta["split"] == "test")])
 
 
 def main():
     store, test = ModelStore(), load_test()
-    print("predicting", len(test.y), "test squares with", store.names, f"(features v{store.features_version})")
-    X = test_features(store, test)
+    print("predicting", len(test.y), "test squares with", store.names)
+    X = test_features()
     pred = {n: p.predict(X) for n, p in store.pipes.items()}
 
     images = pd.read_csv(config.PROCESSED / "04_clean" / "images_clean.csv").set_index("image_id")

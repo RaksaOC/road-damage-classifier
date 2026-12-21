@@ -36,14 +36,13 @@ def test_store_reads_the_cutoffs():
         assert store.cutoffs[name] == card.get("cutoff", {}).get("t", 0.0)
 
 
-@pytest.mark.skipif(METRICS is None or not (FEAT / "X_v2.npy").exists() or METRICS.get("features_version") != 2,
-                    reason="needs data/processed and the v2 models")
+@pytest.mark.skipif(METRICS is None or not (FEAT / "X.npy").exists(), reason="needs data/processed and models/")
 def test_app_reproduces_notebook_15_on_validation():
     """The app's own code path (ModelStore.label) on all validation squares == the cut-off's scored macro F1."""
     store = ModelStore()
     meta = np.load(FEAT / "meta.npz", allow_pickle=True)
     va = np.flatnonzero(meta["split"] == "val")
-    X, y = np.asarray(np.load(FEAT / "X_v2.npy", mmap_mode="r")[va]), meta["y"][va]
+    X, y = np.asarray(np.load(FEAT / "X.npy", mmap_mode="r")[va]), meta["y"][va]
     for name, card in METRICS["models"].items():
         if "cutoff" not in card:
             continue

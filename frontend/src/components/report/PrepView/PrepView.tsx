@@ -89,7 +89,6 @@ export function PrepView({ original, size, frame, stage, className }: PrepViewPr
         />
       )}
 
-      {/* crop line */}
       <motion.div
         className={styles.line}
         style={{ top: pct(cut), left: pct(dl), width: pct(dw) }}

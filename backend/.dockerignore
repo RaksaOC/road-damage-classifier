@@ -7,3 +7,4 @@ data
 tests
 ml/notebooks
 .env*
+models/hog

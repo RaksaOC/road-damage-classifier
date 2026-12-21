@@ -25,7 +25,7 @@ export function SiteHeader({ onBrand }: { onBrand?: () => void }) {
   );
 }
 
-/** Same style as the other projects' marks: accent outline with an ink detail. A road in perspective. */
+/** The mark: a road in perspective, accent outline with an ink detail. */
 export function BrandMark() {
   return (
     <svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true">

@@ -87,7 +87,7 @@ class ModelInfo(BaseModel):
     description: str
     status: str
     validation: Metrics
-    test: Metrics | None  # None until notebook 13 has scored the test set
+    test: Metrics | None  # None until the test set has been scored (notebook 14b)
 
 
 class ModelResult(BaseModel):

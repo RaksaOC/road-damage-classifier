@@ -21,7 +21,7 @@ function wait(ms: number, signal?: AbortSignal) {
 }
 const latency = (signal?: AbortSignal) => wait(250 + Math.random() * 350, signal);
 
-/* Numbers copied from notebook 13 (backend/models/metrics.json), so the mock shows the same model facts. */
+/* Numbers copied from backend/models/metrics.json, so the mock shows the same model facts. */
 const MODELS: ModelInfo[] = [
   { id: "softmax", title: "Softmax regression", description: "Linear baseline: logistic regression, C = 10", status: "first pass",
     validation: { macroF1: 0.2094, potholeRecall: 0.5085, cleanRoadFlagged: 0.4802 }, test: { macroF1: 0.2164, potholeRecall: 0.4361, cleanRoadFlagged: 0.466 } },

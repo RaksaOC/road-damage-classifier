@@ -24,10 +24,14 @@ backend/
   app/storage.py       photos in MinIO (S3): signed uploads, signed image links
   app/domain.py        shapes + priority rule (mirrors frontend/src/domain)
   ml/photo.py          photo → 640 × 400 → 40 squares (same as training)
+  ml/features.py       40 squares → 148 numbers each (HOG, LBP, colour, position): training and the app share it
+  ml/hog_features.py   the first features (HOG only, 1,769 per square): notebooks 09–13, the baseline for 12b and 14
   ml/predict.py        loads the frozen models, checks their SHA-256 against metrics.json
   ml/cnn.py            the CNN (notebook 11_4_cnn) as the app runs it: models/cnn/cnn.onnx on ONNX Runtime
-  ml/notebooks/        phases 1–13 · ml/scripts/pick_samples.py: sample photos (raw dataset files)
+  ml/notebooks/        01–08 data · 09–13 HOG features and models · 11_4 CNN · 12b–16 the app's features, release (14b),
+                       cut-off (15), false alarms (16) · ml/scripts/pick_samples.py: sample photos (raw dataset files)
   models/              frozen models + metrics.json (notebook 14b) · models/cnn/: the CNN (notebook 11_4_cnn)
+                       · models/hog/: the HOG models (notebook 13), kept for the comparisons, not served
 ```
 
 Request flow (Next forwards `/api/*` to `API_URL`):
@@ -51,7 +55,7 @@ createdb rdc                      # the API creates its tables on startup
 #   defaults: http://127.0.0.1:9000, key minioadmin / minioadmin, bucket road-damage (made at startup)
 #   other setups: S3_ENDPOINT, S3_PUBLIC_URL (what browsers use), S3_ACCESS_KEY, S3_SECRET_KEY, S3_BUCKET
 
-# backend: the frozen models are in backend/models/ (from notebook 13); the tests also need data/
+# backend: the frozen models are in backend/models/ (from notebook 14b); the tests also need data/
 cd backend
 uv sync                           # add --group dl to run the CNN notebook (PyTorch)
 uv run uvicorn main:app --reload --port 8600

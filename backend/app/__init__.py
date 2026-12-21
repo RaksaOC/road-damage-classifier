@@ -5,5 +5,5 @@ Layers, each only talks to the one below it:
     services.py      what the app does: analyse a photo, correct it, save/list reports
     repositories.py  SQL against Postgres, nothing else
     domain.py        the rules and shapes everything shares (classes, priority score)
-    ml/predict.py    the frozen models (from notebook 13)
+    ml/predict.py    the frozen models (from notebook 14b)
 """

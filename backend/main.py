@@ -1,7 +1,7 @@
 """Road Damage Classifier API.
 
 run:  uv run uvicorn main:app --reload --port 8600
-needs: backend/models/ (notebook 13), Postgres (DATABASE_URL, default postgresql:///rdc) and S3-compatible
+needs: backend/models/ (notebook 14b), Postgres (DATABASE_URL, default postgresql:///rdc) and S3-compatible
        object storage for the photos (S3_* settings, default a local MinIO on :9000; see app/storage.py)
 """
 import logging

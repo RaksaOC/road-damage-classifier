@@ -1,8 +1,8 @@
-// The tour's own copy of the app's square features (backend/ml/features_v2.py): the same groups, sizes and
+// The tour's own copy of the app's square features (backend/ml/features.py): the same groups, sizes and
 // order, with simpler maths where the exact version needs a library (edge pixels: a gradient threshold
 // instead of Canny; HOG: hard binning). Enough to show live, honest numbers for the tour's square.
 
-// in the app's column order (features_v2.GROUPS: hog40b1o9, simple64, lbp_all3, lab30 + hsv20, pos)
+// in the app's column order (features.GROUPS: hog40b1o9, simple64, lbp_all3, lab30 + hsv20, pos)
 export const GROUPS = [
   { n: "Shape", count: 36 },
   { n: "Measurements", count: 5 },

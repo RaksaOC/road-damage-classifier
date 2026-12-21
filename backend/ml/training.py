@@ -45,7 +45,7 @@ class Data(NamedTuple):
 
 
 def _features():
-    X = np.load(FEATURES / "X.npy", mmap_mode="r")  # 240,000 x 1,769, read lazily
+    X = np.load(FEATURES / "X_hog.npy", mmap_mode="r")  # HOG features, 240,000 x 1,769, read lazily
     meta = np.load(FEATURES / "meta.npz", allow_pickle=True)
     return X, meta
 

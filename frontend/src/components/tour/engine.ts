@@ -71,7 +71,6 @@ export function mountTour(root: HTMLElement, onClose: () => void, sceneKey = "po
   const setText = (id: string, v: string) => { const el = q(id); if (el.textContent !== v) el.textContent = v; };
   const setHTML = (id: string, v: string) => { const el = q(id); if (el.dataset.h !== v) { el.innerHTML = v; el.dataset.h = v; } };
 
-  // static parts
   q("t-legend").innerHTML = CLASSES.map(c => `<span><i class="sw" style="background:var(${c.v})"></i>${c.n}</span>`).join("");
   q("t-probs").innerHTML = `<span class="hint">SVM class probabilities for this square</span>` + CLASSES.map(c =>
     `<div class="r"><span>${c.n}</span><span class="bar"><i class="fillbar" id="tpf-${c.k}" style="background:var(${c.v})"></i></span><span class="v" id="tpv-${c.k}">–</span></div>`).join("");
